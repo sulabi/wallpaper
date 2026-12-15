@@ -1,7 +1,9 @@
 # TODO List
 
+Really need to rewrite the CLI some time
+
 ## Features
-- [ ] Windows, MacOS support
+- [ ] Windows, macOS support
 - [ ] Better query support (wildcards like not: "!")
 - [ ] UI integration
 - [ ] Add favourites / ranking
@@ -12,7 +14,7 @@
 ## Improvements
 - [ ] Error handling
 - [ ] Attempt for better performance
-- [ ] Fix cli code to be cleaner
+- [ ] Fix CLI code to be cleaner
 
 ## Completed
 - [x] Add default arguments for `awww`
