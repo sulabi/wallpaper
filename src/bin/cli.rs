@@ -71,9 +71,9 @@ fn default_source() -> Source {
     WallpaperConfig::get().default_source
 }
 
-fn search_mode(query: Option<String>) -> SearchMode {
+fn search_mode(query: Option<&str>) -> SearchMode {
     match query {
-        Some(query) => SearchMode::Query(query),
+        Some(query) => SearchMode::Query(query.to_owned()),
         None => SearchMode::Random,
     }
 }
@@ -178,7 +178,7 @@ async fn run(cli: Cli) -> Result<(), wallpaper::Error> {
         },
 
         Command::Populate { query, count } => {
-            let params = SearchParams::new(search_mode(query), api::Wallhaven);
+            let params = SearchParams::new(search_mode(query.as_deref()), api::Wallhaven);
             let wallpapers = wallpaper::search_wallpapers(params).await?;
             let mut saved = 0;
 
@@ -206,6 +206,7 @@ where
     Wallpaper<T::Source>: Fetch<Origin = T::Source> + WallpaperSetter,
     T::Source: AsWallpaperPath + Save,
 {
+    let query = query.as_deref();
     let params = SearchParams::new(search_mode(query), api);
     let wallpapers = wallpaper::search_wallpapers(params).await?;
     if wallpapers.is_empty() {
@@ -219,7 +220,23 @@ where
                 WallpaperPath::Url(url) => url,
                 WallpaperPath::Path(path) => path.display().to_string(),
             };
-            println!("{}\t{location}", wallpaper.image.name);
+            let joined_tags = wallpaper
+                .tags
+                .iter()
+                .map(|tag| {
+                    if query.is_some_and(|q| tag.to_lowercase().contains(&q.to_lowercase())) {
+                        format!("\x1b[38;2;0;255;0m{tag}\x1b[0m")
+                    } else {
+                        tag.to_string()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+
+            println!(
+                "Name: {}\nTags: {}\nLocation: {}\n",
+                wallpaper.image.name, joined_tags, location
+            );
         }
         return Ok(());
     }
