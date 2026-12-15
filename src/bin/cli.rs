@@ -50,7 +50,7 @@ struct SetArgs {
     random: bool,
 
     // sets a wallpaper from the configured path
-    #[arg(short, long, conflicts_with_all = ["random", "source", "query"], default_value_t = false)]
+    #[arg(long, conflicts_with_all = ["random", "source", "query"], default_value_t = false)]
     from_config: bool,
 }
 
