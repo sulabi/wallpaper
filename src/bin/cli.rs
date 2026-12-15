@@ -1,8 +1,8 @@
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Args, Parser, Subcommand};
 use configfs::ConfigFile;
 use std::{cell::OnceCell, process::ExitCode};
 use wallpaper::{
-    Connection, Save, SearchMode, SearchParams, Wallpaper, WallpaperApi, WallpaperConfig,
+    Connection, Save, SearchMode, SearchParams, Source, Wallpaper, WallpaperApi, WallpaperConfig,
     WallpaperImage, WallpaperSetter, api,
     config::WallpaperPath,
     db,
@@ -42,8 +42,8 @@ struct SetArgs {
     /// wallpaper search query; omit for random wallpapers
     query: Option<String>,
     /// search from wallhaven or from downloaded wallpapers
-    #[arg(short, long, value_enum)]
-    source: Option<Source>,
+    #[arg(short, long, value_enum, default_value_t = default_source())]
+    source: Source,
 
     /// picks a random wallpaper
     #[arg(short, long, default_value_t = false)]
@@ -59,7 +59,7 @@ struct SearchArgs {
     /// wallpaper search query; omit for random wallpapers
     query: Option<String>,
     /// search from wallhaven or from downloaded wallpapers
-    #[arg(short, long, value_enum, default_value_t = Source::Web)]
+    #[arg(short, long, value_enum, default_value_t = default_source())]
     source: Source,
 
     /// picks a random wallpaper
@@ -67,10 +67,8 @@ struct SearchArgs {
     random: bool,
 }
 
-#[derive(Clone, Copy, ValueEnum)]
-enum Source {
-    Web,
-    Local,
+fn default_source() -> Source {
+    WallpaperConfig::get().default_source
 }
 
 fn search_mode(query: Option<String>) -> SearchMode {
@@ -82,6 +80,12 @@ fn search_mode(query: Option<String>) -> SearchMode {
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    if let Err(e) = WallpaperConfig::init_or_default() {
+        eprintln!("Failed to init config: {e}");
+
+        return ExitCode::FAILURE;
+    }
+
     let cli = Cli::parse();
     let time = std::time::Instant::now();
 
@@ -127,11 +131,11 @@ async fn run(cli: Cli) -> Result<(), wallpaper::Error> {
             }
         },
         Command::Set(args) => match args.source {
-            Some(Source::Web) | None if !args.from_config => {
+            Source::Web if !args.from_config => {
                 search(api::Wallhaven, args.query, lazy_db()?, true, true).await
             }
 
-            Some(Source::Local) | None => {
+            Source::Local => {
                 println!("setting local");
 
                 let configured_wall = args

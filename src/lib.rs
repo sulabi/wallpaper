@@ -32,6 +32,7 @@ pub use wallpaper::{
     source::{Save, WallpaperSource},
 };
 
+pub use crate::config::Source;
 pub use crate::wallpaper::searcher::api;
 pub use crate::wallpaper::{
     Wallpaper, WallpaperImage, config,

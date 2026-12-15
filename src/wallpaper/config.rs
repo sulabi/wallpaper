@@ -3,6 +3,14 @@ use configfs::{Config, ConfigFile};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+#[derive(Serialize, Deserialize, Default, clap::ValueEnum, Clone, Copy)]
+pub enum Source {
+    Local,
+
+    #[default]
+    Web,
+}
+
 #[derive(Deserialize, Serialize, Default, Config)]
 #[config(system = "wallpaper_app/settings_v2.toml")]
 pub struct WallpaperConfig {
@@ -10,6 +18,8 @@ pub struct WallpaperConfig {
     pub setter: SetterConfig,
 
     pub wallpaper: Option<WallpaperPath>,
+
+    pub default_source: Source,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -45,8 +55,6 @@ impl Default for SetterConfig {
 
 impl WallpaperConfig {
     pub fn setup() -> Result<(), WallpaperError> {
-        WallpaperConfig::init_or_default()?;
-
         let wall_config = WallpaperConfig::read()?;
 
         let WallpaperConfig {
